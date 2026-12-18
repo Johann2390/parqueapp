@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParqueApp</title>
+<meta name="claude:search" content="ParqueApp es un prototipo tipo Airbnb para alquilar parqueaderos por horas, días o toda la noche. El conductor explora fichas con fotos, calificaciones y anfitriones, guarda favoritos, ve el mapa, reserva con pago simulado, recibe un código QR y chatea con el anfitrión. En modo anfitrión se publica un espacio paso a paso, se maneja el calendario, las ganancias y un panel para aliados como centros comerciales y clínicas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1220);--soft:light-dark(#f4f6fb,#161c2e);--card:light-dark(#fff,#151b2c);--ink:light-dark(#121a33,#eef2ff);--mut:light-dark(#5e6884,#9aa6c6);--line:light-dark(#e2e6ef,#283250);--p:#1e4fd8;--p2:light-dark(#e8eeff,#1b2a57);--y:#ffd22e;--ok:#14a35b;--bad:#e0413b;--hrt:#ff3b6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;min-height:44px;background:var(--p);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.y{background:var(--y);color:#121a33}.btn.g{background:var(--soft);color:var(--ink)}.btn.o{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}.btn.r{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);min-height:44px}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.sample{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{max-width:1280px;margin:auto;padding:12px clamp(14px,3vw,32px);display:flex;align-items:center;gap:14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;color:var(--p);text-decoration:none;flex:none}
+.logo b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--p);color:#fff}
+.pill{flex:1;max-width:620px;margin:auto;display:grid;grid-template-columns:1.3fr 1fr 1fr 48px;align-items:center;border:1px solid var(--line);border-radius:999px;box-shadow:0 2px 10px #0000000f;background:var(--card);padding:4px}
+.pill>div{padding:4px 14px;border-right:1px solid var(--line)}
+.pill>div:nth-child(3){border:0}
+.pill small{display:block;font-size:12px;font-weight:700}
+.pill input,.pill select{border:0;padding:0;min-height:26px;background:none;font-size:14px}
+.go{width:44px;height:44px;border-radius:50%;border:0;background:var(--p);color:#fff;display:grid;place-items:center}
+.hlinks{display:flex;gap:6px;align-items:center;flex:none}
+.hlinks a{padding:10px 12px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px}
+.hlinks a:hover,.hlinks a.on{background:var(--soft)}
+.mode{border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;background:var(--card);font-weight:700;min-height:44px}
+.tabs{display:none}
+@media(max-width:860px){.pill{grid-template-columns:1fr 48px}.pill>div:nth-child(2),.pill>div:nth-child(3){display:none}.pill>div{border:0}.hlinks{display:none}.logo span{display:none}
+.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+.tabs a{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;text-decoration:none;color:var(--mut);padding:6px 4px;min-width:56px}
+.tabs a.on{color:var(--p)}.tabs svg{width:24px;height:24px}
+main{padding-bottom:90px}}
+main{max-width:1280px;margin:auto;padding:16px clamp(14px,3vw,32px) 40px}
+.view{display:none}.view.on{display:block}
+.ttl{font-size:clamp(26px,3.6vw,36px);font-weight:800;margin:10px 0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+</style>
+<header>
+ <div class="hd">
+  <a class="logo" href="#explorar"><b>P</b><span>ParqueApp</span></a>
+  <form class="pill" id="pill">
+   <div><small>Dónde</small><input id="q" placeholder="Unicentro, clínica, estadio…" aria-label="Destino"></div>
+   <div><small>Cuándo</small><input id="when" type="date" aria-label="Fecha"></div>
+   <div><small>Modalidad</small><select id="modo" aria-label="Modalidad"><option value="h">Por horas</option><option value="d">Por días</option><option value="n">Toda la noche</option></select></div>
+   <button class="go" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+  </form>
+  <nav class="hlinks" id="hlinks"></nav>
+ </div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main>
+
+<!-- EXPLORAR -->
+<section class="view on" id="v-explorar">
+<style>
+.cats{display:flex;gap:26px;overflow-x:auto;padding:6px 2px 10px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.cat{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;border-bottom:2px solid transparent;padding:6px 0;color:var(--mut);font-size:13px;font-weight:600;min-height:44px}
+.cat svg{width:26px;height:26px}
+.cat.on{color:var(--ink);border-color:var(--ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:26px 20px}
+.lc{position:relative;cursor:pointer}
+.ph{position:relative;aspect-ratio:20/19;border-radius:16px;overflow:hidden;background:var(--soft)}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none}
+.car::-webkit-scrollbar{display:none}
+.car>*{flex:0 0 100%;scroll-snap-align:start;height:100%}
+.car svg,.car img{width:100%;height:100%;display:block;object-fit:cover}
+.dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.dots i{width:6px;height:6px;border-radius:50%;background:#fff9}
+.dots i.on{background:#fff}
+.nb{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:0;background:#fffe;color:#121a33;display:grid;place-items:center;opacity:0;transition:.2s}
+.ph:hover .nb{opacity:1}.nb.l{left:8px}.nb.r{right:8px}
+.heart{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
+.heart svg{width:26px;height:26px;fill:#0006;stroke:#fff;stroke-width:2}
+.heart.on svg{fill:var(--hrt)}
+.badge{position:absolute;top:12px;left:12px;background:#fff;color:#121a33;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;box-shadow:0 2px 6px #0002}
+.lc h3{font-size:16px;margin-top:10px;display:flex;justify-content:space-between;gap:8px}
+.lc h3 span{font-weight:500;flex:none}
+.lc p{margin:0;color:var(--mut);font-size:15px}
+.lc .pr{color:var(--ink);margin-top:4px}.lc .pr b{font-weight:800}
+.mapw{position:relative;border-radius:18px;overflow:hidden;background:#dfe9dc;height:min(70vh,640px);border:1px solid var(--line)}
+.mapw svg.base{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);border:0;background:#fff;color:#121a33;font-weight:800;font-size:14px;padding:6px 10px;border-radius:999px;box-shadow:0 2px 8px #0004;white-space:nowrap;min-height:32px}
+.pin.on{background:#121a33;color:#fff;transform:translate(-50%,-50%) scale(1.1);z-index:2}
+.pin.full{opacity:.55}
+.mcard{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(340px,92%);background:var(--card);border-radius:16px;box-shadow:0 6px 24px #0004;overflow:hidden;display:grid;grid-template-columns:120px minmax(0,1fr);cursor:pointer}
+.mcard .im svg{width:100%;height:100%;display:block}
+.mcard div:last-child{padding:12px}
+.toggle{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:25;background:#121a33;color:#fff;border:0;border-radius:999px;padding:13px 20px;font-weight:700;box-shadow:0 4px 14px #0005;min-height:44px}
+@media(max-width:860px){.toggle{bottom:84px}}
+.empty{text-align:center;padding:50px 16px;color:var(--mut)}
+</style>
+<div class="cats" id="cats"></div>
+<div class="bar"><b id="count"></b><span class="sample">Espacios, anfitriones y reseñas de ejemplo para la prueba.</span></div>
+<div id="exGrid"></div>
+<button class="toggle" id="mapT">Mostrar mapa</button>
+</section>
+
+<!-- DETALLE -->
+<section class="view" id="v-espacio">
+<style>
+.gal{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;height:min(46vw,420px);border-radius:18px;overflow:hidden;margin:14px 0 24px}
+.gal>*{background:var(--soft);overflow:hidden}.gal svg,.gal img{width:100%;height:100%;display:block;object-fit:cover}
+.gal>*:first-child{grid-row:span 2}
+@media(max-width:700px){.gal{grid-template-columns:1fr;grid-template-rows:1fr;height:62vw}.gal>*:not(:first-child){display:none}}
+.dlay{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:48px;align-items:start}
+@media(max-width:960px){.dlay{grid-template-columns:minmax(0,1fr);gap:24px}}
+.dsec{padding:22px 0;border-bottom:1px solid var(--line)}
+.dsec h2{font-size:22px;margin-bottom:12px}
+.host{display:flex;gap:14px;align-items:center}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;flex:none;position:relative}
+.av.s{width:40px;height:40px;font-size:16px}
+.sh{position:absolute;right:-4px;bottom:-4px;background:var(--hrt);color:#fff;border:2px solid var(--bg);width:22px;height:22px;border-radius:50%;font-size:12px;display:grid;place-items:center}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.feats div{display:flex;gap:12px;align-items:center}
+.feats svg{width:26px;height:26px;flex:none;color:var(--p)}
+.highs{display:grid;gap:18px}
+.highs div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px}
+.highs b{display:block}.highs span{color:var(--mut);font-size:15px}
+.rv{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+.rvh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.rvh small{display:block;color:var(--mut)}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 30px;margin-bottom:22px}
+.scores div{display:grid;grid-template-columns:minmax(0,1fr) 90px 30px;gap:10px;align-items:center;font-size:15px}
+.scores i{height:4px;background:var(--line);border-radius:2px;overflow:hidden}.scores i b{display:block;height:100%;background:var(--ink)}
+.minimap{position:relative;height:260px;border-radius:16px;overflow:hidden;background:#dfe9dc}
+.minimap .zone{position:absolute;width:120px;height:120px;border-radius:50%;background:#1e4fd833;border:2px solid var(--p);transform:translate(-50%,-50%)}
+.minimap .zone::after{content:"P";position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:12px;background:var(--p);color:#fff;font-weight:800;display:grid;place-items:center;font-size:20px}
+.book{position:sticky;top:96px;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 6px 22px #0000001a;background:var(--card)}
+.book .big{font-size:24px;font-weight:800}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin:14px 0}
+.seg button{border:0;background:none;border-radius:9px;padding:9px 4px;font-weight:700;min-height:44px;font-size:14px}
+.seg button.on{background:var(--card);box-shadow:0 1px 4px #0002}
+.seg button:disabled{opacity:.35}
+.box2{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.box2>div{padding:8px 12px}.box2>div+div{border-left:1.5px solid var(--line)}
+.box2 .full{grid-column:span 2;border-left:0;border-top:1.5px solid var(--line)}
+.box2 small{display:block;font-size:11px;font-weight:800;text-transform:none}
+.box2 input,.box2 select{border:0;padding:0;min-height:30px;background:none}
+.stepq{display:flex;align-items:center;justify-content:space-between}
+.stepq button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:18px}
+.lines{display:grid;gap:8px;margin-top:16px;font-size:15px}
+.lines div{display:flex;justify-content:space-between}
+.lines .t{border-top:1px solid var(--line);padding-top:12px;font-weight:800;font-size:17px}
+.back{background:none;border:0;font-weight:700;display:inline-flex;gap:6px;align-items:center;padding:8px 0;min-height:44px}
+.mbook{display:none}
+@media(max-width:960px){.book{position:static}}
+</style>
+<div id="det"></div>
+</section>
+
+<!-- CHECKOUT -->
+<section class="view" id="v-pago">
+<style>
+.co{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:start}
+@media(max-width:900px){.co{grid-template-columns:minmax(0,1fr);gap:24px}}
+.pm{display:grid;gap:10px}
+.pm label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:14px;margin:0;font-weight:600;cursor:pointer}
+.pm input{width:20px;min-height:20px;accent-color:var(--p)}
+.pm label:has(input:checked){border-color:var(--ink)}
+.sum{border:1px solid var(--line);border-radius:18px;padding:20px}
+.sum .top{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.sum .top>div:first-child{border-radius:12px;overflow:hidden;aspect-ratio:1}
+.sum .top svg{width:100%;height:100%;display:block}
+</style>
+<div id="co"></div>
+</section>
+
+<!-- FAVORITOS -->
+<section class="view" id="v-favoritos">
+<h1 class="ttl">Favoritos</h1><p class="sub">Los parqueaderos que guardaste con el corazón.</p>
+<div id="favGrid"></div>
+</section>
+
+<!-- RESERVAS -->
+<section class="view" id="v-reservas">
+<style>
+.res{display:grid;grid-template-columns:180px minmax(0,1fr) 150px;gap:20px;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;align-items:start}
+@media(max-width:760px){.res{grid-template-columns:minmax(0,1fr)}.res .qr{max-width:170px}}
+.res .im{border-radius:12px;overflow:hidden;aspect-ratio:4/3}.res .im svg{width:100%;height:100%;display:block}
+.qr{background:#fff;border-radius:12px;padding:10px;aspect-ratio:1;border:1px solid var(--line)}
+.qr svg{width:100%;height:100%;display:block}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.kv div{background:var(--soft);border-radius:10px;padding:8px 10px}.kv small{display:block;color:var(--mut);font-size:12px}.kv b{font-size:15px}
+.st{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#d8f5e4;color:#0b6b3a}
+.st.x{background:#fde2e1;color:#a52520}.st.w{background:#fff3c4;color:#7a5a00}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.stars{display:flex;gap:4px}.stars button{border:0;background:none;font-size:28px;color:var(--line);padding:0 2px;min-height:44px}.stars button.on{color:var(--y)}
+</style>
+<h1 class="ttl">Mis reservas</h1><p class="sub">Muestra el código al llegar. En aliados conectados la cámara lee tu placa y abre la barrera.</p>
+<div id="resList"></div>
+</section>
+
+<!-- MENSAJES -->
+<section class="view" id="v-mensajes">
+<style>
+.inbox{display:grid;grid-template-columns:320px minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;height:min(72vh,640px)}
+@media(max-width:760px){.inbox{grid-template-columns:minmax(0,1fr)}.inbox.open .th{display:none}.inbox:not(.open) .chat{display:none}}
+.th{border-right:1px solid var(--line);overflow:auto}
+.th button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:14px}
+.th button.on{background:var(--soft)}
+.th small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat{display:flex;flex-direction:column;min-height:0}
+.chat .ch{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;padding:10px 14px;border-radius:16px;background:var(--soft);font-size:15px}
+.m.me{align-self:flex-end;background:var(--p);color:#fff}
+.m small{display:block;font-size:11px;opacity:.7;margin-top:2px}
+.send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+</style>
+<h1 class="ttl">Mensajes</h1><p class="sub">Habla con el anfitrión antes de llegar.</p>
+<div id="inbox"></div>
+</section>
+
+<!-- ANFITRION -->
+<section class="view" id="v-anfitrion">
+<style>
+.htabs{display:flex;gap:8px;overflow-x:auto;margin:8px 0 20px}
+.htabs button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;font-weight:700;min-height:44px}
+.htabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hk{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+.hk div{border:1px solid var(--line);border-radius:16px;padding:16px}
+.hk small{color:var(--mut)}.hk b{display:block;font-size:30px;font-weight:800;line-height:1.15}
+.arr{display:grid;gap:10px}
+.arr>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .dn{font-size:12px;font-weight:700;color:var(--mut);text-align:center}
+.cal button{aspect-ratio:1;border:1.5px solid var(--line);border-radius:12px;background:var(--card);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:6px;font-weight:700;font-size:14px;min-height:44px}
+.cal button small{font-size:11px;font-weight:600;color:var(--mut)}
+.cal button.bl{background:repeating-linear-gradient(45deg,var(--soft) 0 6px,var(--card) 6px 12px);color:var(--mut)}
+.cal button.rs{border-color:var(--p)}.cal button.rs small{color:var(--p)}
+.cal button.past{opacity:.4}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.lst .it{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.lst .it>div:first-child{aspect-ratio:16/10}.lst .it svg,.lst .it img{width:100%;height:100%;display:block;object-fit:cover}
+.lst .it>div:last-child{padding:14px}
+.new{border:2px dashed var(--line);border-radius:16px;display:grid;place-items:center;min-height:240px;background:none;font-weight:700;font-size:17px;gap:6px}
+.bars{display:grid;gap:10px}
+.bars>div{display:grid;grid-template-columns:44px minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:15px}
+.bars i{height:26px;border-radius:6px;background:var(--soft);overflow:hidden}.bars i b{display:block;height:100%;background:var(--p)}
+.bars>div.cur i b{background:var(--y)}
+.wz{max-width:720px;margin:auto}
+.wzp{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-bottom:22px}.wzp b{display:block;height:100%;background:var(--ink);transition:width .3s}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.opt{border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:16px;text-align:left;display:grid;gap:8px;min-height:44px}
+.opt svg{width:30px;height:30px}
+.opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--soft)}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.chk label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:0;cursor:pointer}
+.chk input{width:20px;min-height:20px;accent-color:var(--p)}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.days label{margin:0}.days input{position:absolute;opacity:0;width:1px;height:1px}
+.days span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);font-weight:700;cursor:pointer}
+.days input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.days input:focus-visible+span{outline:3px solid var(--y)}
+.wzb{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.photos img{width:90px;height:90px;object-fit:cover;border-radius:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.switch input{width:22px;min-height:22px;accent-color:var(--p)}
+</style>
+<h1 class="ttl" id="hTitle">Modo anfitrión</h1><p class="sub" id="hSub">Gana dinero con el espacio que no usas.</p>
+<div class="htabs" id="htabs"></div>
+<div id="host"></div>
+</section>
+
+<!-- ALIADOS -->
+<section class="view" id="v-aliados">
+<style>
+.occ{height:28px;border-radius:8px;background:var(--p2);overflow:hidden;display:flex}.occ i{display:block;height:100%}
+.integ{display:grid;gap:8px}
+.integ div{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--soft);border-radius:10px;font-size:15px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 0 4px #14a35b33}
+.feed{max-height:330px;overflow:auto;display:grid;gap:6px}
+.feed div{display:grid;grid-template-columns:70px 70px minmax(0,1fr);gap:8px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:14px}
+.in{color:var(--ok);font-weight:700}.out{color:var(--bad);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.bx{border:1px solid var(--line);border-radius:16px;padding:16px}
+</style>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 class="ttl" id="alTitle">Aliados</h1><p class="sub">Centros comerciales, clínicas, universidades y eventos conectados a ParqueApp.</p></div><select id="alSel" aria-label="Aliado" style="max-width:320px;margin-bottom:16px"></select></div>
+<div class="bx"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px"><b>Ocupación en este momento</b><span id="occLbl"></span></div><div class="occ" id="occBox"></div><p class="sample" style="margin:8px 0 0">Azul: reservas ParqueApp · gris: clientes sin reserva · claro: libre. Movimiento simulado.</p></div>
+<div class="hk" id="kpis" style="margin-top:16px"></div>
+<div class="two">
+ <div class="bx"><h3 style="margin-bottom:10px">Integración</h3><div class="integ" id="integ"></div>
+  <label for="cuota" style="margin-top:14px">Cupos que libera a ParqueApp: <span id="cuotaTxt"></span></label>
+  <input id="cuota" type="range" min="0" max="100" style="padding:0;border:0;background:none;accent-color:var(--p)">
+  <label for="tarifa" style="margin-top:10px">Tarifa por hora en ParqueApp (COP)</label><input id="tarifa" type="number" step="100"></div>
+ <div class="bx"><h3 style="margin-bottom:10px">Entradas y salidas en vivo</h3><div class="feed" id="feed"></div></div>
+</div>
+</section>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#121a33;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;display:none;max-width:90vw;box-shadow:0 4px 16px #0005}
+</style>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cop=n=>'$'+Math.round(n).toLocaleString('es-CO');
+const LS='parquea-v1';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.k);toast.k=setTimeout(()=>t.style.display='none',2800)};
+
+// ---------- ICONOS ----------
+const I={
+ all:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+ mall:'<path d="M3 21V9l9-5 9 5v12"/><path d="M8 21v-6h8v6M3 21h18"/>',
+ clinic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+ uni:'<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+ event:'<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>',
+ home:'<path d="M3 11 12 4l9 7v9H3z"/><path d="M9 20v-6h6v6"/>',
+ moon:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
+ roof:'<path d="M2 10 12 4l10 6"/><path d="M5 10v10M19 10v10M8 20h8"/>',
+ bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+ shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+ cam:'<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 7l2-3h4l2 3"/>',
+ gate:'<path d="M4 20V6M20 20V6M4 9h16M4 14h16"/>',
+ key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+ car:'<path d="M5 17h14M3 17v-4l2-5h14l2 5v4"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+ pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+ heart:'<path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+ lot:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/>',
+ star:'<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>'
+};
+const ic=(k,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${w?`width="${w}" height="${w}"`:''} aria-hidden="true">${I[k]||''}</svg>`;
+
+// ---------- FOTOS ILUSTRADAS ----------
+const PAL={'Centro comercial':['#1e4fd8','#8fb0ff'],'Clínica':['#0f8a7a','#9fe3d8'],'Universidad':['#6a3fd0','#c7b5ff'],'Evento':['#d63d7a','#ffb3cf'],'Particular':['#e08a1e','#ffd8a3']};
+const CARC=['#e0413b','#ffffff','#1e2a4a','#9aa3b5','#2f7bff','#ffd22e'];
+function art(s,k){
+ const[a,b]=PAL[s.cat]||PAL.Particular,c1=CARC[(s.id.length+k)%6],c2=CARC[(s.id.length+k+3)%6];
+ const carS=(x,y,c,sc=1)=>`<g transform="translate(${x} ${y}) scale(${sc})"><rect x="-34" y="-14" width="68" height="26" rx="9" fill="${c}" stroke="#0003"/><rect x="-22" y="-26" width="44" height="18" rx="7" fill="${c}" stroke="#0003"/><rect x="-18" y="-23" width="36" height="12" rx="4" fill="#bfe0ff"/><circle cx="-20" cy="13" r="7" fill="#1b1f2a"/><circle cx="20" cy="13" r="7" fill="#1b1f2a"/><rect x="26" y="-6" width="7" height="5" rx="2" fill="#ffe9a0"/></g>`;
+ if(k===0)return `<svg viewBox="0 0 300 285" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${s.id}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="300" height="285" fill="url(#g${s.id}${k})"/>
+  ${s.cat==='Particular'?`<path d="M40 150 150 80l110 70v100H40z" fill="${a}"/><rect x="85" y="170" width="130" height="80" fill="#e9ecf2"/><path d="M85 185h130M85 200h130M85 215h130M85 230h130" stroke="#c9cfdb" stroke-width="3"/>`:`<rect x="30" y="70" width="240" height="180" fill="${a}"/><g fill="#ffffff55">${[0,1,2,3].map(r=>[0,1,2,3,4,5].map(c=>`<rect x="${45+c*37}" y="${85+r*30}" width="24" height="16" rx="2"/>`).join('')).join('')}</g><rect x="110" y="205" width="80" height="45" fill="#121a33"/><rect x="118" y="45" width="64" height="40" rx="8" fill="#fff"/><text x="150" y="76" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="30" fill="${a}">P</text>`}
+  <rect y="250" width="300" height="35" fill="#4a5163"/><path d="M0 268h300" stroke="#fff" stroke-dasharray="18 14" stroke-width="3"/>${carS(240,252,c1,.8)}</svg>`;
+ if(k===1)return `<svg viewBox="0 0 300 285" preserveAspectRatio="xMidYMid slice"><rect width="300" height="285" fill="${s.f.some(x=>/Cubiert|Garaje/.test(x))?'#5d6475':'#7d8597'}"/>${s.f.some(x=>/Cubiert|Garaje/.test(x))?`<rect width="300" height="40" fill="#3f4555"/>${[0,1,2,3].map(i=>`<rect x="${30+i*75}" y="12" width="40" height="8" rx="4" fill="#fff6c8"/>`).join('')}`:''}<g stroke="#fff" stroke-width="5">${[0,1,2,3,4].map(i=>`<path d="M${20+i*65} 90v170"/>`).join('')}</g>${carS(52,170,c1)}${carS(182,170,c2)}<rect x="232" y="120" width="40" height="40" rx="8" fill="${a}"/><text x="252" y="149" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="24" fill="#fff">P</text><text x="117" y="250" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="26" fill="#fff8">${(s.id.charCodeAt(s.id.length-1)%40)+10}</text></svg>`;
+ return `<svg viewBox="0 0 300 285" preserveAspectRatio="xMidYMid slice"><rect width="300" height="285" fill="${b}"/><rect y="180" width="300" height="105" fill="#4a5163"/><rect x="40" y="80" width="26" height="110" fill="#2a3042"/><rect x="66" y="118" width="210" height="14" rx="7" fill="${a}"/><g fill="#fff">${[0,1,2,3,4,5].map(i=>`<rect x="${80+i*34}" y="118" width="16" height="14"/>`).join('')}</g><rect x="28" y="60" width="50" height="34" rx="6" fill="#121a33"/><circle cx="53" cy="77" r="9" fill="#2bd67b"/>${carS(150,205,c1,1.1)}<text x="150" y="40" text-anchor="middle" font-family="Archivo" font-weight="700" font-size="16" fill="#121a33">Entrada</text></svg>`;
+}
+const photos=s=>s.fotos&&s.fotos.length?s.fotos.map(u=>`<img src="${esc(u)}" alt="Foto de ${esc(s.name)}">`):[0,1,2].map(k=>art(s,k));
+
+// ---------- DATOS DE EJEMPLO ----------
+const HOSTS={
+ bv:{n:'C.C. Buenavista',c:'#1e4fd8',sup:1,y:4,v:'Aliado verificado'},
+ vv:{n:'Viva Barranquilla',c:'#1e4fd8',sup:1,y:3,v:'Aliado verificado'},
+ cp:{n:'Clínica Portoazul',c:'#0f8a7a',sup:1,y:2,v:'Aliado verificado'},
+ un:{n:'Uninorte Parqueaderos',c:'#6a3fd0',sup:0,y:2,v:'Aliado verificado'},
+ em:{n:'Eventos Metro',c:'#d63d7a',sup:0,y:1,v:'Operador de eventos'},
+ lu:{n:'Luis',c:'#e08a1e',sup:1,y:3,v:'Identidad verificada'},
+ ca:{n:'Carmen',c:'#c2410c',sup:1,y:2,v:'Identidad verificada'},
+ jo:{n:'Jorge',c:'#0e7490',sup:0,y:1,v:'Identidad verificada'},
+ cc:{n:'Clínica de la Costa',c:'#0f8a7a',sup:0,y:1,v:'Aliado verificado'},
+ me:{n:'Tú',c:'#121a33',sup:0,y:0,v:'Identidad verificada'}
+};
+const RV=[['Andrea','Llegué y la barrera se abrió sola con la placa. Cero filas.'],['Camilo','Muy fácil de encontrar y bien iluminado de noche.'],['Daniela','El anfitrión respondió rápido y el espacio era amplio para mi camioneta.'],['Mauricio','Buen precio comparado con pagar por horas en la calle.'],['Paola','Lo usé para una cita médica y me ahorró 20 minutos dando vueltas.'],['Felipe','Seguro y con vigilancia. Volvería a reservar.']];
+const base=[
+ {id:'s1',name:'Sótano 2 · C.C. Buenavista',cat:'Centro comercial',zona:'Riomar',km:2.1,x:22,y:20,h:3500,d:25000,n:15000,cupos:42,total:900,live:1,host:'bv',r:4.92,rc:318,inst:1,f:['Cubierto','Vigilancia 24h','Carga eléctrica','Lector de placas'],desc:'Parqueo cubierto en el sótano 2, a pasos de la entrada principal y del ascensor. Tu placa queda registrada al reservar y la barrera se abre sola.'},
+ {id:'s2',name:'Torre de parqueo · Viva',cat:'Centro comercial',zona:'Riomar',km:3.4,x:60,y:16,h:3800,d:26000,n:16000,cupos:18,total:1200,live:1,host:'vv',r:4.85,rc:204,inst:1,f:['Cubierto','Lector de placas','Vigilancia 24h'],desc:'Cupos reservados en el piso 3 de la torre de parqueo. Ideal para compras, cine o comidas sin dar vueltas buscando dónde dejar el carro.'},
+ {id:'s3',name:'Parqueo acompañantes · Portoazul',cat:'Clínica',zona:'Puerto Colombia',km:8.5,x:8,y:44,h:3000,d:22000,n:12000,cupos:9,total:300,live:1,host:'cp',r:4.96,rc:142,inst:1,f:['Cubierto','Vigilancia 24h','Acceso 24 horas'],desc:'Para pacientes y acompañantes. Puedes reservar por días si tienes un familiar hospitalizado, con entrada y salida libre durante la reserva.'},
+ {id:'s4',name:'Bloque K · Universidad del Norte',cat:'Universidad',zona:'Km 5 vía Puerto',km:6.2,x:13,y:9,h:2500,d:15000,n:0,cupos:64,total:1500,live:1,host:'un',r:4.71,rc:530,inst:1,f:['Descubierto','Lector de placas','Tarifa estudiante'],desc:'Cupos para visitantes, docentes invitados y estudiantes. Tarifa por día pensada para jornadas de clase completas.'},
+ {id:'s5',name:'Estadio Metropolitano · Partido del sábado',cat:'Evento',zona:'Sur',km:9.8,x:54,y:88,ev:20000,h:0,d:0,n:0,cupos:120,total:600,live:1,host:'em',r:4.6,rc:88,inst:1,f:['Precio fijo por evento','Salida rápida','Vigilancia'],desc:'Asegura tu cupo antes del partido. Llega desde 3 horas antes y sal por el carril exclusivo de ParqueApp.'},
+ {id:'s6',name:'Garaje cubierto en Alto Prado',cat:'Particular',zona:'Alto Prado',km:1.2,x:44,y:40,h:2500,d:15000,n:10000,cupos:1,total:1,live:0,host:'lu',r:4.98,rc:57,inst:0,f:['Garaje cubierto','Portón eléctrico','Toda la noche'],desc:'Garaje de casa con portón eléctrico. Lo alquilo mientras estoy en el trabajo y también por noches. Cabe una camioneta mediana.'},
+ {id:'s7',name:'Lote vigilado frente al Malecón',cat:'Particular',zona:'Vía 40',km:2.9,x:78,y:48,h:2000,d:12000,n:8000,cupos:6,total:8,live:0,host:'jo',r:4.74,rc:96,inst:1,f:['Descubierto','Vigilante','Toda la noche'],desc:'Lote con vigilante a una cuadra del Gran Malecón. Perfecto para atardeceres, conciertos al aire libre o paseos en familia.'},
+ {id:'s8',name:'Parqueo visitantes · Clínica de la Costa',cat:'Clínica',zona:'El Prado',km:1.8,x:57,y:58,h:3000,d:20000,n:12000,cupos:0,total:250,live:1,host:'cc',r:4.55,rc:61,inst:1,f:['Cubierto'],desc:'Parqueadero de visitantes con acceso directo a urgencias y consulta externa.'},
+ {id:'s9',name:'Casa en El Prado · noches y fines de semana',cat:'Particular',zona:'El Prado',km:1.5,x:39,y:66,h:0,d:14000,n:9000,cupos:2,total:2,live:0,host:'ca',r:4.93,rc:73,inst:0,f:['Garaje cubierto','Solo noches y días','Cámara de seguridad'],desc:'Dos cupos en el garaje de mi casa. Perfecto si vives en un edificio sin parqueadero para visitantes o si te quedas en un hotel cercano.'},
+ {id:'s10',name:'Concierto · Centro de eventos Puerta de Oro',cat:'Evento',zona:'Centro de eventos',km:4.4,x:70,y:72,ev:15000,h:0,d:0,n:0,cupos:45,total:300,live:1,host:'em',r:4.68,rc:39,inst:1,f:['Precio fijo por evento','Vigilancia'],desc:'Parqueo junto a la entrada norte del recinto, con personal de apoyo a la salida del concierto.'}
+];
+const CATS=[['Todos','all'],['Centro comercial','mall'],['Clínica','clinic'],['Universidad','uni'],['Evento','event'],['Particular','home'],['Toda la noche','moon'],['Cubierto','roof'],['Carga eléctrica','bolt'],['Reserva inmediata','key']];
+const FI=f=>/Cubiert|Garaje/.test(f)?'roof':/Vigil|Cámara|seguridad/.test(f)?'shield':/Carga/.test(f)?'bolt':/placa/.test(f)?'cam':/Portón|Salida|Acceso/.test(f)?'gate':/noche|Noche/.test(f)?'moon':/Precio|Tarifa/.test(f)?'star':'car';
+
+// ---------- ESTADO ----------
+let cur='explorar';
+let S={cat:'Todos',map:0,sel:null,det:null,bk:{},fav:[],res:[],mine:[],chats:{},blocked:{},cuotas:{},tarifas:{},htab:'hoy',thread:null,host:0};
+try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){for(const k of['fav','res','mine','chats','blocked','cuotas','tarifas'])if(d[k])S[k]=d[k]}}catch(e){}
+S.res.forEach(r=>{if(r.st==='activa')r.st='confirmada'});
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify({fav:S.fav,res:S.res,mine:S.mine.map(m=>({...m,fotos:[]})),chats:S.chats,blocked:S.blocked,cuotas:S.cuotas,tarifas:S.tarifas}))}catch(e){}};
+const spots=()=>[...base,...S.mine];
+const byId=id=>spots().find(s=>s.id===id);
+const used=id=>S.res.filter(r=>r.sid===id&&/confirmada|pendiente/.test(r.st)).length;
+const free=s=>Math.max(0,s.cupos-used(s.id));
+const priceOf=(s,m)=>s.ev?[s.ev,'evento']:m==='d'?[s.d,'día']:m==='n'?[s.n,'noche']:[s.h,'hora'];
+const host=s=>HOSTS[s.host]||HOSTS.me;
+const av=(h,cls='')=>`<span class="av ${cls}" style="background:${h.c}">${esc(h.n[0])}${h.sup?'<span class="sh" title="Súper anfitrión">★</span>':''}</span>`;
+
+// ---------- NAVEGACION ----------
+const NAV_G=[['explorar','Explorar','search'],['favoritos','Favoritos','heart'],['reservas','Reservas','cal'],['mensajes','Mensajes','chat'],['anfitrion','Anfitrión','user']];
+const NAV_H=[['anfitrion','Panel','home'],['aliados','Aliados','mall'],['mensajes','Mensajes','chat'],['explorar','Conductor','car']];
+function drawNav(){
+ const isH=S.host;
+ $('#hlinks').innerHTML=(isH?[['anfitrion','Panel'],['aliados','Aliados'],['mensajes','Mensajes']]:[['favoritos','Favoritos'],['reservas','Reservas'],['mensajes','Mensajes']]).map(([h,t])=>`<a href="#${h}" class="${cur===h?'on':''}">${t}</a>`).join('')+`<button class="mode" id="modeB">${isH?'Modo conductor':'Modo anfitrión'}</button>`;
+ $('#tabs').innerHTML=(isH?NAV_H:NAV_G).map(([h,t,i])=>`<a href="#${h}" class="${cur===h?'on':''}">${ic(i)}${t}</a>`).join('');
+}
+document.addEventListener('click',e=>{if(e.target.closest('#modeB')){S.host=S.host?0:1;location.hash=S.host?'#anfitrion':'#explorar';drawNav()}});
+$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href').slice(1);if(h==='anfitrion')S.host=1;if(h==='explorar')S.host=0});
+
+// ---------- EXPLORAR ----------
+function filtered(){
+ const q=$('#q').value.trim().toLowerCase(),m=$('#modo').value,c=S.cat;
+ return spots().filter(s=>{
+  if(c==='Toda la noche'){if(!s.n)return false}
+  else if(c==='Cubierto'){if(!s.f.some(f=>/Cubiert|Garaje/.test(f)))return false}
+  else if(c==='Carga eléctrica'){if(!s.f.some(f=>/Carga/.test(f)))return false}
+  else if(c==='Reserva inmediata'){if(!s.inst)return false}
+  else if(c!=='Todos'&&s.cat!==c)return false;
+  if(q&&!(s.name+' '+s.zona+' '+s.cat+' '+host(s).n).toLowerCase().includes(q))return false;
+  if(!s.ev&&!priceOf(s,m)[0])return false;
+  return true})
+}
+function card(s){
+ const[p,u]=priceOf(s,$('#modo').value),ph=photos(s),f=free(s),fav=S.fav.includes(s.id);
+ const badge=!f?'Sin cupos':host(s).sup?'Favorito entre conductores':s.live?'Conectado':'';
+ return `<article class="lc" data-open="${esc(s.id)}">
+ <div class="ph"><div class="car" data-car>${ph.map(x=>`<div>${x}</div>`).join('')}</div>
+ ${ph.length>1?`<button class="nb l" data-nav="-1" aria-label="Foto anterior">‹</button><button class="nb r" data-nav="1" aria-label="Foto siguiente">›</button><div class="dots">${ph.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
+ ${badge?`<span class="badge">${badge}</span>`:''}
+ <button class="heart ${fav?'on':''}" data-fav="${esc(s.id)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritos" aria-pressed="${fav}"><svg viewBox="0 0 24 24">${I.heart}</svg></button></div>
+ <h3><span style="font-weight:700;flex:1;min-width:0">${esc(s.zona)}, Barranquilla</span><span>★ ${s.r?s.r.toFixed(2):'Nuevo'}</span></h3>
+ <p>${esc(s.name)}</p><p>${s.km?s.km+' km · ':''}${esc(s.cat)}${s.inst?' · Reserva inmediata':''}</p>
+ <p class="pr"><b>${cop(p)}</b> ${u==='evento'?'por evento':u==='hora'?'la hora':u==='día'?'el día':'la noche'}</p></article>`;
+}
+function drawEx(){
+ $('#cats').innerHTML=CATS.map(([c,i])=>`<button class="cat ${S.cat===c?'on':''}" data-c="${c}">${ic(i)}${c==='Todos'?'Todos':c}</button>`).join('');
+ const L=filtered();
+ $('#count').textContent=L.length+' espacio'+(L.length===1?'':'s')+' disponibles';
+ $('#mapT').innerHTML=S.map?'Mostrar lista '+ic('all',16):'Mostrar mapa '+ic('pin',16);
+ if(!L.length){$('#exGrid').innerHTML='<div class="empty"><h3 style="color:var(--ink);margin-bottom:6px">No hay espacios con ese filtro</h3>Prueba otra categoría o modalidad.</div>';return}
+ if(!S.map){$('#exGrid').innerHTML=`<div class="grid">${L.map(card).join('')}</div>`;return}
+ const m=$('#modo').value,sel=L.find(s=>s.id===S.sel);
+ $('#exGrid').innerHTML=`<div class="mapw">
+ <svg class="base" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect width="400" height="300" fill="#dfe9dc"/><path d="M330 0 C300 60 340 120 310 180 C290 230 330 270 320 300 L400 300 L400 0Z" fill="#9cc8e8"/><g stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"><path d="M0 70 L320 40"/><path d="M0 160 L305 150"/><path d="M0 245 L320 240"/><path d="M80 0 L110 300"/><path d="M190 0 L200 300"/><path d="M265 0 L250 300"/></g><g stroke="#fff" stroke-width="3" fill="none"><path d="M0 115 L310 95"/><path d="M0 205 L310 195"/><path d="M40 0 L55 300"/><path d="M150 0 L155 300"/><path d="M230 0 L225 300"/></g><text x="352" y="120" fill="#4a7ea6" font-size="10" font-family="Archivo" transform="rotate(80 352 120)">Río Magdalena</text></svg>
+ ${L.map(s=>`<button class="pin ${S.sel===s.id?'on':''} ${free(s)?'':'full'}" style="left:${s.x}%;top:${s.y}%" data-pin="${esc(s.id)}">${cop(priceOf(s,m)[0])}</button>`).join('')}
+ ${sel?`<div class="mcard" data-open="${esc(sel.id)}"><div class="im">${photos(sel)[0]}</div><div><b>${esc(sel.name)}</b><p style="margin:2px 0;color:var(--mut);font-size:14px">★ ${sel.r?sel.r.toFixed(2):'Nuevo'} · ${esc(sel.zona)}</p><b>${cop(priceOf(sel,m)[0])}</b> <span style="font-size:14px">/ ${priceOf(sel,m)[1]}</span></div></div>`:''}
+ </div><p class="sample">Mapa ilustrativo de Barranquilla.</p>`;
+}
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){S.cat=b.dataset.c;drawEx()}});
+$('#pill').addEventListener('submit',e=>{e.preventDefault();S.host=0;if(cur!=='explorar')location.hash='#explorar';else drawEx()});
+$('#q').addEventListener('input',()=>{if(cur==='explorar')drawEx()});
+$('#modo').addEventListener('change',()=>{if(cur==='explorar')drawEx();if(cur==='favoritos')drawFav()});
+$('#when').value=today();$('#when').min=today();
+$('#mapT').addEventListener('click',()=>{S.map=S.map?0:1;drawEx();scrollTo(0,0)});
+
+// carruseles, favoritos y abrir ficha (delegado)
+document.addEventListener('scroll',e=>{const c=e.target;if(c.matches&&c.matches('[data-car]')){const i=Math.round(c.scrollLeft/c.clientWidth);c.parentNode.querySelectorAll('.dots i').forEach((d,j)=>d.classList.toggle('on',i===j))}},true);
+document.addEventListener('click',e=>{
+ const nb=e.target.closest('[data-nav]');if(nb){e.stopPropagation();const c=nb.parentNode.querySelector('[data-car]');c.scrollBy({left:c.clientWidth*+nb.dataset.nav,behavior:'smooth'});return}
+ const h=e.target.closest('[data-fav]');if(h){const id=h.dataset.fav;S.fav=S.fav.includes(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();toast(S.fav.includes(id)?'Guardado en favoritos':'Quitado de favoritos');redraw();return}
+ const pn=e.target.closest('[data-pin]');if(pn){S.sel=pn.dataset.pin;drawEx();return}
+ const o=e.target.closest('[data-open]');if(o){openDet(o.dataset.open)}
+});
+function openDet(id){S.det=id;S.bk={};location.hash='#espacio'}
+
+// ---------- DETALLE ----------
+function initBk(s){
+ if(S.bk.sid===s.id)return;
+ const n=new Date();n.setMinutes(n.getMinutes()<30?30:60,0,0);
+ const mm=$('#modo').value;
+ S.bk={sid:s.id,m:s.ev?'e':priceOf(s,mm)[0]?mm:s.h?'h':s.d?'d':'n',q:2,ini:`${$('#when').value||today()}T${pad(n.getHours())}:${pad(n.getMinutes())}`,placa:S.bk.placa||'',veh:'Carro mediano / SUV'};
+ if(S.bk.m!=='h')S.bk.q=1;
+}
+function calc(s,b){const p=b.m==='e'?s.ev:b.m==='d'?s.d:b.m==='n'?s.n:s.h,sub=p*b.q,fee=Math.round(sub*.08/100)*100;return{p,sub,fee,tot:sub+fee}}
+const UN={h:['hora','horas'],d:['día','días'],n:['noche','noches'],e:['evento','evento']};
+function drawDet(){
+ const s=byId(S.det);if(!s){$('#det').innerHTML='<div class="empty">Este espacio ya no está disponible. <a href="#explorar">Volver a explorar</a></div>';return}
+ initBk(s);
+ const h=host(s),b=S.bk,c=calc(s,b),f=free(s),ph=photos(s),fav=S.fav.includes(s.id);
+ const rv=RV.map((r,i)=>({...r,i})).filter((_,i)=>(i+s.id.length)%2===0||i<2).slice(0,4);
+ const sc=[['Limpieza',.96],['Facilidad de acceso',.98],['Seguridad',.97],['Comunicación',.95],['Ubicación',.99],['Relación calidad-precio',.93]];
+ $('#det').innerHTML=`
+ <button class="back" data-back>‹ Volver</button>
+ <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap"><h1 class="ttl" style="margin:0">${esc(s.name)}</h1>
+ <button class="btn g" data-fav="${esc(s.id)}">${ic('heart',18)} ${fav?'Guardado':'Guardar'}</button></div>
+ <div class="gal">${ph.slice(0,3).map(x=>`<div>${x}</div>`).join('')}${ph.length<3?'':''}</div>
+ <div class="dlay"><div>
+  <div class="dsec" style="padding-top:0"><h2 style="margin-bottom:4px">${esc(s.cat)} en ${esc(s.zona)}, Barranquilla</h2>
+  <p style="margin:0;color:var(--mut)">${s.total} cupo${s.total>1?'s':''} · ${f} libre${f===1?'':'s'} ahora · ${s.f.slice(0,2).map(esc).join(' · ')}</p>
+  <p style="margin:8px 0 0;font-weight:700">★ ${s.r?s.r.toFixed(2):'Nuevo'} · <u>${s.rc||0} reseñas</u></p></div>
+  <div class="dsec host">${av(h)}<div><b>Anfitrión: ${esc(h.n)}</b><div style="color:var(--mut);font-size:15px">${h.sup?'Súper anfitrión · ':''}${h.y?h.y+' año'+(h.y>1?'s':'')+' en ParqueApp':'Nuevo en ParqueApp'} · ${esc(h.v)}</div></div></div>
+  <div class="dsec highs">
+   ${s.live?`<div>${ic('cam',28)}<div><b>Entrada automática</b><span>El parqueadero está conectado: la cámara lee tu placa y la barrera se abre sola.</span></div></div>`:`<div>${ic('key',28)}<div><b>Te recibe el anfitrión</b><span>Recibes la dirección exacta y las indicaciones de llegada 1 hora antes.</span></div></div>`}
+   ${s.inst?`<div>${ic('bolt',28)}<div><b>Reserva inmediata</b><span>Se confirma al instante, sin esperar aprobación.</span></div></div>`:`<div>${ic('chat',28)}<div><b>Solicitud de reserva</b><span>El anfitrión confirma en menos de 1 hora (en la prueba se confirma sola en segundos).</span></div></div>`}
+   <div>${ic('cal',28)}<div><b>Cancelación gratuita</b><span>Cancela hasta 1 hora antes de tu llegada y te devolvemos todo.</span></div></div>
+  </div>
+  <div class="dsec"><p style="margin:0">${esc(s.desc||'')}</p></div>
+  <div class="dsec"><h2>Lo que ofrece este espacio</h2><div class="feats">${s.f.map(x=>`<div>${ic(FI(x))}${esc(x)}</div>`).join('')}<div>${ic('clock')}${s.n?'Disponible de noche':'Horario diurno'}</div><div>${ic('car')}${s.host==='me'||s.cat==='Particular'?esc(s.veh||'Hasta camioneta mediana'):'Carros y camionetas'}</div></div></div>
+  <div class="dsec"><h2>★ ${s.r?s.r.toFixed(2):'Nuevo'} · ${s.rc||0} reseñas</h2>
+   ${s.rc?`<div class="scores">${sc.map(([n,v])=>`<div><span>${n}</span><i><b style="width:${v*100}%"></b></i><span>${(v*5).toFixed(1)}</span></div>`).join('')}</div>
+   <div class="rv">${rv.map(r=>`<div><div class="rvh"><span class="av s" style="background:${['#1e4fd8','#0f8a7a','#d63d7a','#e08a1e','#6a3fd0','#0e7490'][r.i]}">${r[0][0]}</span><div><b>${r[0]}</b><small>${['hace 1 semana','hace 2 semanas','noviembre 2026','octubre 2026'][r.i%4]}</small></div></div><span>${r[1]}</span></div>`).join('')}</div><p class="sample">Reseñas de ejemplo para la prueba.</p>`:'<p>Este espacio es nuevo: sé el primero en dejar una reseña.</p>'}</div>
+  <div class="dsec"><h2>Dónde vas a parquear</h2><div class="minimap"><svg viewBox="0 0 400 260" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><rect width="400" height="260" fill="#dfe9dc"/><g stroke="#fff" stroke-width="8"><path d="M0 90h400M0 190h400M120 0v260M280 0v260"/></g></svg><span class="zone" style="left:${30+s.x*.4}%;top:${30+s.y*.4}%"></span></div><p style="margin:10px 0 0;color:var(--mut)">${esc(s.zona)}, Barranquilla. ${s.live?'Dirección pública del parqueadero.':'La dirección exacta se comparte al confirmar la reserva.'}</p></div>
+  <div class="dsec" style="border:0"><h2>Normas</h2><div class="feats"><div>${ic('clock')}Llega dentro de la hora reservada</div><div>${ic('car')}Un vehículo por reserva</div><div>${ic('shield')}No dejes objetos de valor a la vista</div></div></div>
+ </div>
+ <aside class="book">
+  <div><span class="big">${cop(c.p)}</span> <span>${b.m==='e'?'por evento':'/ '+UN[b.m][0]}</span></div>
+  ${s.ev?'':`<div class="seg">${[['h','Horas',s.h],['d','Días',s.d],['n','Noche',s.n]].map(([k,t,p])=>`<button data-m="${k}" class="${b.m===k?'on':''}" ${p?'':'disabled'}>${t}</button>`).join('')}</div>`}
+  <div class="box2" ${s.ev?'style="margin-top:14px"':''}>
+   <div class="full" style="border:0;grid-column:span 2"><small>LLEGADA</small><input id="bIni" type="datetime-local" value="${esc(b.ini)}"></div>
+   ${b.m==='e'?'':`<div class="full"><small>DURACIÓN</small><div class="stepq"><b>${b.q} ${UN[b.m][b.q>1?1:0]}</b><span style="display:flex;gap:8px"><button data-q="-1" aria-label="Menos">−</button><button data-q="1" aria-label="Más">+</button></span></div></div>`}
+   <div class="full" style="grid-column:span 1"><small>PLACA</small><input id="bPlaca" placeholder="ABC123" maxlength="7" value="${esc(b.placa)}" style="text-transform:uppercase"></div>
+   <div class="full" style="grid-column:span 1;border-left:1.5px solid var(--line)"><small>VEHÍCULO</small><select id="bVeh">${['Carro pequeño','Carro mediano / SUV','Camioneta grande','Moto'].map(v=>`<option ${v===b.veh?'selected':''}>${v}</option>`).join('')}</select></div>
+  </div>
+  <button class="btn y" data-reserve style="width:100%;font-size:17px" ${f?'':'disabled'}>${f?(s.inst?'Reservar':'Solicitar reserva'):'Sin cupos disponibles'}</button>
+  <p style="text-align:center;margin:8px 0 0;font-size:14px;color:var(--mut)">Todavía no se te cobrará nada</p>
+  <div class="lines"><div><u>${cop(c.p)} × ${b.q} ${UN[b.m][b.q>1?1:0]}</u><span>${cop(c.sub)}</span></div><div><u>Tarifa de servicio ParqueApp</u><span>${cop(c.fee)}</span></div><div class="t"><span>Total</span><span>${cop(c.tot)}</span></div></div>
+ </aside></div>`;
+}
+function keepBk(){const i=$('#bIni'),p=$('#bPlaca'),v=$('#bVeh');if(i)S.bk.ini=i.value;if(p)S.bk.placa=p.value.toUpperCase();if(v)S.bk.veh=v.value}
+$('#det').addEventListener('click',e=>{
+ if(e.target.closest('[data-back]')){history.length>1?history.back():location.hash='#explorar';return}
+ const mb=e.target.closest('[data-m]');if(mb&&!mb.disabled){keepBk();S.bk.m=mb.dataset.m;S.bk.q=S.bk.m==='h'?2:1;drawDet()}
+ const qb=e.target.closest('[data-q]');if(qb){keepBk();S.bk.q=Math.max(1,Math.min(S.bk.m==='h'?24:30,S.bk.q+ +qb.dataset.q));drawDet()}
+ if(e.target.closest('[data-reserve]')){keepBk();
+  if(!/^[A-Z]{3}\d{2}[A-Z0-9]$/.test(S.bk.placa))return toast('Escribe una placa válida, ej: ABC123 o ABC12D');
+  if(!S.bk.ini)return toast('Elige la hora de llegada');
+  location.hash='#pago'}
+});
+$('#det').addEventListener('change',keepBk);
+
+// ---------- PAGO ----------
+function drawCo(){
+ const s=byId(S.bk.sid);if(!s||!S.bk.placa){location.hash='#explorar';return}
+ const b=S.bk,c=calc(s,b),d=new Date(b.ini);
+ $('#co').innerHTML=`<button class="back" data-back>‹ Volver</button>
+ <div class="co"><div>
+  <h1 class="ttl">${s.inst?'Confirma y paga':'Solicita tu reserva'}</h1>
+  <div class="dsec" style="border-bottom:1px solid var(--line)"><h2 style="font-size:20px">Tu reserva</h2>
+   <div style="display:flex;justify-content:space-between;margin-bottom:10px"><div><b>Llegada</b><div>${isNaN(d)?'—':d.toLocaleString('es-CO',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}</div></div></div>
+   <div style="display:flex;justify-content:space-between;margin-bottom:10px"><div><b>Tiempo</b><div>${b.m==='e'?'Evento completo':b.q+' '+UN[b.m][b.q>1?1:0]}</div></div></div>
+   <div><b>Vehículo</b><div>${esc(b.veh)} · placa ${esc(b.placa)}</div></div></div>
+  <div class="dsec"><h2 style="font-size:20px">Método de pago</h2>
+   <div class="pm" id="pm">${[['nequi','Nequi'],['pse','PSE · débito desde tu banco'],['daviplata','Daviplata'],['tarjeta','Tarjeta de crédito']].map(([v,t],i)=>`<label><input type="radio" name="pm" value="${v}" ${i?'':'checked'}>${t}</label>`).join('')}</div>
+   <p class="sample">Pago simulado: en la prueba no se cobra nada ni se piden datos de pago.</p></div>
+  <div class="dsec" style="border:0"><h2 style="font-size:20px">Política de cancelación</h2><p style="margin:0">Cancelación gratuita hasta 1 hora antes de tu llegada. Después, se cobra la primera ${UN[b.m==='e'?'h':b.m][0]}.</p></div>
+  <button class="btn y" data-pay style="font-size:17px;padding:14px 26px">${s.inst?'Confirmar y pagar':'Enviar solicitud'} · ${cop(c.tot)}</button>
+ </div>
+ <aside class="sum"><div class="top"><div>${photos(s)[0]}</div><div><b>${esc(s.name)}</b><p style="margin:4px 0;color:var(--mut);font-size:14px">${esc(s.cat)} · ${esc(s.zona)}</p><span style="font-size:14px">★ ${s.r?s.r.toFixed(2):'Nuevo'} (${s.rc||0})</span></div></div>
+ <h3 style="margin:16px 0 4px">Detalle del precio</h3><div class="lines"><div><span>${cop(c.p)} × ${b.q} ${UN[b.m][b.q>1?1:0]}</span><span>${cop(c.sub)}</span></div><div><span>Tarifa de servicio ParqueApp</span><span>${cop(c.fee)}</span></div><div class="t"><span>Total (COP)</span><span>${cop(c.tot)}</span></div></div></aside></div>`;
+}
+$('#co').addEventListener('click',e=>{
+ if(e.target.closest('[data-back]')){history.back();return}
+ if(!e.target.closest('[data-pay]'))return;
+ const s=byId(S.bk.sid),b=S.bk,c=calc(s,b),code='PQ-'+Math.random().toString(36).slice(2,7).toUpperCase(),pm=($('#pm input:checked')||{}).value;
+ const r={id:code,sid:s.id,name:s.name,cat:s.cat,live:s.live,m:b.m,q:b.q,ini:b.ini,placa:b.placa,veh:b.veh,tot:c.tot,pm,st:s.inst?'confirmada':'pendiente',at:Date.now()};
+ S.res.unshift(r);
+ const h=host(s);S.chats[code]=[{me:0,t:`¡Hola! Soy ${h.n}. ${s.inst?'Tu reserva está confirmada.':'Recibí tu solicitud, ya la reviso.'} ${s.live?'Al llegar, la cámara leerá tu placa '+b.placa+'.':'Te escribo la dirección exacta 1 hora antes.'}`,at:Date.now()}];
+ save();S.bk={};
+ if(!s.inst)setTimeout(()=>{r.st='confirmada';S.chats[code].push({me:0,t:'¡Listo, acepté tu reserva! Te espero.',at:Date.now()});save();toast(`${h.n} aceptó tu reserva`);redraw()},6000);
+ toast(s.inst?'¡Reserva confirmada! Código '+code:'Solicitud enviada a '+h.n);
+ location.hash='#reservas';
+});
+
+// ---------- FAVORITOS ----------
+function drawFav(){const L=spots().filter(s=>S.fav.includes(s.id));$('#favGrid').innerHTML=L.length?`<div class="grid">${L.map(card).join('')}</div>`:'<div class="empty"><h3 style="color:var(--ink);margin-bottom:6px">Aún no tienes favoritos</h3><p>Toca el corazón en cualquier espacio para guardarlo aquí.</p><a class="btn" href="#explorar">Explorar parqueaderos</a></div>'}
+
+// ---------- RESERVAS ----------
+function qr(code){
+ let h=0;for(const ch of code)h=(h*31+ch.charCodeAt(0))>>>0;
+ const r=()=>(h=(h*1103515245+12345)>>>0)/4294967296;let o='';
+ const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3"/>`;
+ for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(r()<.5)o+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
+ return `<svg viewBox="-1 -1 23 23" fill="#121a33" role="img" aria-label="Código QR ${esc(code)}">${fin(0,0)+fin(14,0)+fin(0,14)+o}</svg>`;
+}
+const ST={confirmada:['Confirmada',''],pendiente:['Esperando al anfitrión','w'],cancelada:['Cancelada','x'],finalizada:['Finalizada','']};
+function drawRes(){
+ $('#resList').innerHTML=S.res.length?S.res.map(r=>{const d=new Date(r.ini),s=byId(r.sid)||{id:r.sid,cat:r.cat,f:[]},stt=ST[r.st]||ST.confirmada;
+ return `<div class="res"><div class="im">${art(s,0)}</div><div>
+  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="font-size:19px">${esc(r.name)}</h3><span class="st ${stt[1]}">${stt[0]}</span></div>
+  <div class="kv"><div><small>Código</small><b>${esc(r.id)}</b></div><div><small>Placa</small><b>${esc(r.placa)}</b></div><div><small>Llegada</small><b>${isNaN(d)?'—':d.toLocaleString('es-CO',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</b></div><div><small>Tiempo</small><b>${r.m==='e'?'Evento':r.q+' '+UN[r.m][r.q>1?1:0]}</b></div><div><small>Total</small><b>${cop(r.tot)}</b></div></div>
+  ${r.st==='finalizada'?(r.stars?`<p style="margin:0">Tu calificación: ${'★'.repeat(r.stars)}</p>`:`<b>¿Cómo te fue?</b><div class="stars">${[1,2,3,4,5].map(n=>`<button data-rate="${esc(r.id)}" data-n="${n}" aria-label="${n} estrellas">★</button>`).join('')}</div>`)
+  :/confirmada|pendiente/.test(r.st)?`<div class="acts"><a class="btn g" href="#mensajes" data-thread="${esc(r.id)}">${ic('chat',18)} Escribir al anfitrión</a>${r.m!=='e'&&r.st==='confirmada'?`<button class="btn g" data-ext="${esc(r.id)}">Extender +1</button>`:''}${r.st==='confirmada'?`<button class="btn o" data-end="${esc(r.id)}">Ya salí</button>`:''}<button class="btn r" data-can="${esc(r.id)}">Cancelar</button></div>`:''}
+ </div>${r.st==='confirmada'?`<div class="qr">${qr(r.id)}</div>`:'<div></div>'}</div>`}).join(''):'<div class="empty"><h3 style="color:var(--ink);margin-bottom:6px">Aún no tienes reservas</h3><p>Cuando reserves un parqueadero, lo verás aquí con su código QR.</p><a class="btn" href="#explorar">Buscar parqueo</a></div>';
+}
+$('#resList').addEventListener('click',e=>{
+ const g=k=>{const b=e.target.closest(`[data-${k}]`);return b&&S.res.find(r=>r.id===b.dataset[k])};
+ let r;
+ if(r=g('can')){r.st='cancelada';save();drawRes();toast('Reserva cancelada. Reembolso simulado.')}
+ else if(r=g('ext')){const s=byId(r.sid);if(s){r.q++;r.tot+=calc(s,{m:r.m,q:1}).tot}save();drawRes();toast('Tiempo extendido')}
+ else if(r=g('end')){r.st='finalizada';save();drawRes();toast('Gracias por usar ParqueApp')}
+ else if(r=g('rate')){r.stars=+e.target.closest('[data-n]').dataset.n;save();drawRes();toast('¡Gracias por tu calificación!')}
+ else if(r=g('thread')){S.thread=r.id}
+});
+
+// ---------- MENSAJES ----------
+const AUTO=['¡Perfecto! Cualquier cosa me escribes.','Sí, cabe sin problema.','Te espero, el portón queda abierto 10 minutos antes.','Claro que sí, no hay problema si llegas un poco antes.'];
+function drawMsg(){
+ const th=S.res.filter(r=>S.chats[r.id]);
+ if(!th.length){$('#inbox').innerHTML='<div class="empty"><h3 style="color:var(--ink);margin-bottom:6px">No tienes mensajes</h3><p>Cuando reserves, aquí podrás hablar con el anfitrión.</p></div>';return}
+ if(!S.thread||!S.chats[S.thread])S.thread=innerWidth>760?th[0].id:null;
+ const r=th.find(t=>t.id===S.thread),s=r&&byId(r.sid),h=s?host(s):HOSTS.me;
+ $('#inbox').innerHTML=`<div class="inbox ${r?'open':''}"><div class="th">${th.map(t=>{const ss=byId(t.sid),hh=ss?host(ss):HOSTS.me,last=S.chats[t.id].at(-1);return `<button data-t="${esc(t.id)}" class="${t.id===S.thread?'on':''}">${av(hh,'s')}<div><b>${esc(hh.n)}</b><small>${esc(last.t)}</small><small>${esc(t.name)}</small></div></button>`}).join('')}</div>
+ <div class="chat">${r?`<div class="ch"><button class="back" data-tb style="padding:0 6px 0 0">‹</button>${av(h,'s')}<div><b>${esc(h.n)}</b><div style="font-size:13px;color:var(--mut)">${esc(r.name)} · ${esc(r.id)}</div></div></div>
+ <div class="msgs" id="msgs">${S.chats[r.id].map(m=>`<div class="m ${m.me?'me':''}">${esc(m.t)}<small>${new Date(m.at).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})}</small></div>`).join('')}</div>
+ <form class="send" id="sendF"><input id="msgIn" placeholder="Escribe un mensaje" aria-label="Mensaje" autocomplete="off"><button class="btn">Enviar</button></form>`:''}</div></div>`;
+ const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight;
+}
+$('#inbox').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){S.thread=t.dataset.t;drawMsg()}if(e.target.closest('[data-tb]')){S.thread=null;drawMsg()}});
+$('#inbox').addEventListener('submit',e=>{e.preventDefault();const v=$('#msgIn').value.trim();if(!v)return;const id=S.thread;S.chats[id].push({me:1,t:v,at:Date.now()});save();drawMsg();$('#msgIn').focus();
+ setTimeout(()=>{if(!S.chats[id])return;S.chats[id].push({me:0,t:AUTO[S.chats[id].length%AUTO.length],at:Date.now()});save();if(cur==='mensajes')drawMsg()},1800)});
+
+// ---------- ANFITRION ----------
+const HT=[['hoy','Hoy'],['calendario','Calendario'],['anuncios','Mis anuncios'],['ganancias','Ganancias'],['nuevo','Publicar espacio']];
+const SAMPLE_ARR=[['Andrea','KHT482','9:30 a. m.','3 horas','Garaje cubierto'],['Camilo','JMS219','2:00 p. m.','Por día','Garaje cubierto'],['Paola','FRD77C','7:00 p. m.','Toda la noche','Garaje cubierto']];
+let W=null,cm=new Date();cm.setDate(1);
+function drawHost(){
+ $('#htabs').innerHTML=HT.map(([k,t])=>`<button class="${S.htab===k?'on':''}" data-ht="${k}">${t}</button>`).join('');
+ const mine=S.mine,fn={hoy:hHoy,calendario:hCal,anuncios:hAn,ganancias:hGan,nuevo:hNew}[S.htab]||hHoy;
+ $('#hTitle').textContent=S.htab==='nuevo'?'Publica tu espacio':'Modo anfitrión';
+ $('#hSub').textContent=S.htab==='nuevo'?'Seis pasos y tu parqueadero aparece en ParqueApp.':'Gana dinero con el espacio que no usas.';
+ fn(mine);
+}
+function hHoy(mine){
+ const real=S.res.filter(r=>mine.some(m=>m.id===r.sid)&&/confirmada|pendiente/.test(r.st));
+ $('#host').innerHTML=`<div class="hk"><div><small>Llegadas hoy</small><b>${real.length+3}</b></div><div><small>Ganado este mes</small><b>${cop(486000+real.reduce((a,r)=>a+r.tot*.85,0))}</b></div><div><small>Calificación</small><b>★ 4.97</b></div><div><small>Anuncios activos</small><b>${mine.length||'0'}</b></div></div>
+ <h2 style="font-size:22px;margin-bottom:12px">Llegadas de hoy</h2>
+ <div class="arr">${real.map(r=>`<div>${av(HOSTS.me,'s')}<div><b>Tú · ${esc(r.placa)}</b><div style="color:var(--mut);font-size:14px">${esc(r.name)} · ${r.m==='e'?'Evento':r.q+' '+UN[r.m][r.q>1?1:0]}</div></div><span class="st ${r.st==='pendiente'?'w':''}">${r.st==='pendiente'?'Por aprobar':'Confirmada'}</span></div>`).join('')}
+ ${SAMPLE_ARR.map(([n,p,t,d,l],i)=>`<div><span class="av s" style="background:${['#1e4fd8','#d63d7a','#0f8a7a'][i]}">${n[0]}</span><div><b>${n} · ${p}</b><div style="color:var(--mut);font-size:14px">${t} · ${d} · ${l}</div></div><span class="st">Confirmada</span></div>`).join('')}</div>
+ <p class="sample">Las métricas y llegadas de Andrea, Camilo y Paola son de ejemplo.</p>
+ ${mine.length?'':`<div class="bx" style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>Aún no tienes espacios publicados</b><div style="color:var(--mut)">Publica tu garaje o lote en 6 pasos.</div></div><button class="btn y" data-ht="nuevo">Publicar espacio</button></div>`}`;
+}
+function hCal(mine){
+ const list=mine.length?mine:[{id:'demo',name:'Espacio de ejemplo'}];
+ if(!list.some(m=>m.id===S.calId))S.calId=list[0].id;
+ const y=cm.getFullYear(),mo=cm.getMonth(),first=(new Date(y,mo,1).getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),t=today(),bl=S.blocked[S.calId]||[];
+ let cells='';for(let i=0;i<first;i++)cells+='<span></span>';
+ for(let d=1;d<=days;d++){const k=`${y}-${pad(mo+1)}-${pad(d)}`,rs=S.res.filter(r=>r.sid===S.calId&&r.ini&&r.ini.startsWith(k)&&r.st!=='cancelada').length+(S.calId==='demo'&&d%5===2?1:0),isB=bl.includes(k);
+  cells+=`<button data-day="${k}" class="${isB?'bl':''} ${rs?'rs':''} ${k<t?'past':''} ${k===t?'today':''}" ${k<t?'disabled':''} aria-label="${d} ${isB?'bloqueado':'disponible'}"><span>${d}</span><small>${isB?'Bloqueado':rs?rs+' reserva'+(rs>1?'s':''):''}</small></button>`}
+ $('#host').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+ <select id="calSel" style="max-width:340px">${list.map(m=>`<option value="${esc(m.id)}" ${m.id===S.calId?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+ <div style="display:flex;gap:8px;align-items:center"><button class="btn g" data-cm="-1" aria-label="Mes anterior">‹</button><b style="min-width:150px;text-align:center;text-transform:capitalize">${cm.toLocaleDateString('es-CO',{month:'long',year:'numeric'})}</b><button class="btn g" data-cm="1" aria-label="Mes siguiente">›</button></div></div>
+ <div class="cal">${['L','M','X','J','V','S','D'].map(d=>`<span class="dn">${d}</span>`).join('')}${cells}</div>
+ <p class="sample" style="margin-top:12px">Toca un día para bloquearlo o desbloquearlo. Los días con borde azul tienen reservas.${mine.length?'':' Mientras no publiques un espacio, se muestra uno de ejemplo.'}</p>`;
+}
+function hAn(mine){
+ $('#host').innerHTML=`<div class="lst">${mine.map(s=>`<div class="it"><div>${photos(s)[0]}</div><div><b>${esc(s.name)}</b><div style="color:var(--mut);font-size:14px;margin:2px 0 8px">${esc(s.zona)} · ${s.cupos} cupo${s.cupos>1?'s':''} · ${s.inst?'Reserva inmediata':'Por solicitud'}</div><div style="font-size:15px;margin-bottom:10px">${[s.h&&cop(s.h)+'/hora',s.d&&cop(s.d)+'/día',s.n&&cop(s.n)+'/noche'].filter(Boolean).join(' · ')}</div><div class="acts"><button class="btn g" data-open="${esc(s.id)}">Ver anuncio</button><button class="btn r" data-del="${esc(s.id)}">Quitar</button></div></div></div>`).join('')}
+ <button class="new" data-ht="nuevo">${ic('home',34)}Publicar un nuevo espacio</button></div>`;
+}
+function hGan(mine){
+ const now=new Date(),M=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);M.push(d)}
+ const vals=[312000,355000,298000,402000,451000,486000].map((v,i)=>i===5?v+S.res.filter(r=>mine.some(m=>m.id===r.sid)&&r.st!=='cancelada').reduce((a,r)=>a+r.tot*.85,0):v),mx=Math.max(...vals);
+ $('#host').innerHTML=`<div class="hk"><div><small>Este mes</small><b>${cop(vals[5])}</b></div><div><small>Próximo pago (viernes)</small><b>${cop(vals[5]*.3)}</b></div><div><small>Últimos 6 meses</small><b>${cop(vals.reduce((a,b)=>a+b,0))}</b></div></div>
+ <h2 style="font-size:22px;margin-bottom:12px">Ganancias por mes</h2>
+ <div class="bars">${vals.map((v,i)=>`<div class="${i===5?'cur':''}"><span style="text-transform:capitalize">${M[i].toLocaleDateString('es-CO',{month:'short'})}</span><i><b style="width:${v/mx*100}%"></b></i><b style="text-align:right">${cop(v)}</b></div>`).join('')}</div>
+ <p class="sample" style="margin-top:12px">Cifras de ejemplo. Ya descuentan la comisión del 15% para el anfitrión (valor de ejemplo).</p>`;
+}
+const TYPES=[['Garaje cubierto','roof','Dentro de tu casa o edificio, con techo'],['Garaje descubierto','car','Patio o entrada de la casa'],['Lote / terreno','lot','Un espacio abierto con varios cupos'],['Parqueadero comercial','mall','Negocio, hotel o empresa con cupos libres']];
+const FEATS=['Vigilancia 24h','Cámara de seguridad','Portón eléctrico','Carga eléctrica','Toda la noche','Acceso 24 horas'];
+function hNew(){
+ if(!W)W={st:0,d:{tipo:'',barrio:'',dir:'',nombre:'',veh:'Carro mediano / SUV',cupos:1,feats:[],fotos:[],h:3000,d:18000,n:12000,days:[0,1,2,3,4,5],desde:'07:00',hasta:'19:00',inst:true,desc:''}};
+ const d=W.d,st=W.st,N=6;
+ const body=[
+  ()=>`<h2 style="font-size:26px;margin-bottom:16px">¿Qué tipo de espacio tienes?</h2><div class="opts">${TYPES.map(([t,i,s])=>`<button class="opt ${d.tipo===t?'on':''}" data-tipo="${t}">${ic(i)}<b>${t}</b><span style="color:var(--mut);font-size:14px">${s}</span></button>`).join('')}</div>`,
+  ()=>`<h2 style="font-size:26px;margin-bottom:6px">¿Dónde está?</h2><p class="sub">La dirección exacta solo se comparte con quien reserva.</p><div class="g2"><div><label for="wBarrio">Barrio</label><input id="wBarrio" value="${esc(d.barrio)}" placeholder="Alto Prado"></div><div><label for="wDir">Dirección</label><input id="wDir" value="${esc(d.dir)}" placeholder="Cra 56 # 79-20"></div><div><label for="wCiudad">Ciudad</label><select id="wCiudad"><option>Barranquilla</option><option>Puerto Colombia</option><option>Soledad</option></select></div></div>`,
+  ()=>`<h2 style="font-size:26px;margin-bottom:16px">Cuéntanos del espacio</h2><div class="g2"><div><label for="wNombre">Título del anuncio</label><input id="wNombre" value="${esc(d.nombre)}" placeholder="Garaje cubierto en Alto Prado"></div><div><label for="wVeh">Vehículo máximo</label><select id="wVeh">${['Carro pequeño','Carro mediano / SUV','Camioneta grande','Moto'].map(v=>`<option ${v===d.veh?'selected':''}>${v}</option>`).join('')}</select></div><div><label for="wCupos">Cupos</label><input id="wCupos" type="number" min="1" max="50" value="${d.cupos}"></div></div>
+  <label>¿Qué ofrece?</label><div class="chk">${FEATS.map((f,i)=>`<label><input type="checkbox" id="wf${i}" ${d.feats.includes(f)?'checked':''}>${f}</label>`).join('')}</div>
+  <label for="wDesc" style="margin-top:14px">Descripción</label><textarea id="wDesc" rows="3" placeholder="Cómo se llega, qué tan amplio es, quién recibe…">${esc(d.desc)}</textarea>`,
+  ()=>`<h2 style="font-size:26px;margin-bottom:6px">Agrega fotos</h2><p class="sub">Muestra la entrada, el espacio y la calle. Si no subes fotos, usamos ilustraciones.</p><input id="wFotos" type="file" accept="image/*" multiple><div class="photos">${d.fotos.map(u=>`<img src="${esc(u)}" alt="Foto subida">`).join('')}</div>`,
+  ()=>`<h2 style="font-size:26px;margin-bottom:16px">Precio y disponibilidad</h2><div class="g2"><div><label for="wH">Por hora (COP)</label><input id="wH" type="number" step="500" value="${d.h}"></div><div><label for="wD">Por día (COP)</label><input id="wD" type="number" step="1000" value="${d.d}"></div><div><label for="wN">Por noche (COP, 0 = no)</label><input id="wN" type="number" step="1000" value="${d.n}"></div></div>
+  <label>Días disponibles</label><div class="days">${['L','M','X','J','V','S','D'].map((x,i)=>`<label><input type="checkbox" id="wd${i}" ${d.days.includes(i)?'checked':''}><span>${x}</span></label>`).join('')}</div>
+  <div class="g2"><div><label for="wDesde">Desde</label><input id="wDesde" type="time" value="${d.desde}"></div><div><label for="wHasta">Hasta</label><input id="wHasta" type="time" value="${d.hasta}"></div></div>
+  <label class="switch" for="wInst"><span><b>Reserva inmediata</b><br><span style="font-weight:400;color:var(--mut)">Los conductores reservan sin esperar tu aprobación.</span></span><input id="wInst" type="checkbox" ${d.inst?'checked':''}></label>
+  <div class="bx" style="margin-top:14px;background:var(--p);color:#fff;border:0"><small>Podrías ganar al mes (ocupación del 45%)</small><div style="font-size:34px;font-weight:800">${cop(earn(d))}</div></div>`,
+  ()=>`<h2 style="font-size:26px;margin-bottom:16px">Revisa y publica</h2><div style="max-width:320px">${card({...pv(),id:'preview'})}</div>`
+ ][st]();
+ $('#host').innerHTML=`<div class="wz"><div class="wzp"><b style="width:${(st+1)/N*100}%"></b></div><p class="sample" style="margin-top:-12px">Paso ${st+1} de ${N}</p>${body}<div class="wzb"><button class="btn g" data-wz="-1" ${st?'':'style="visibility:hidden"'}>Atrás</button><button class="btn ${st===N-1?'y':''}" data-wz="1">${st===N-1?'Publicar':'Siguiente'}</button></div></div>`;
+ if(st===5)$('#host').querySelectorAll('[data-open],[data-fav]').forEach(x=>{x.removeAttribute('data-open');x.removeAttribute('data-fav')});
+}
+function earn(d){const[a,b]=[d.desde,d.hasta].map(t=>{const[x,y]=(t||'0:0').split(':');return +x+ +y/60});return((d.h*Math.max(0,b-a)+d.n)*.45*d.days.length*d.cupos*4.3)*.85}
+function pv(){const d=W.d;return{name:d.nombre||d.tipo+' en '+(d.barrio||'tu barrio'),cat:'Particular',zona:d.barrio||'Barranquilla',x:15+Math.random()*55,y:25+Math.random()*60,h:+d.h||0,d:+d.d||0,n:+d.n||0,cupos:+d.cupos||1,total:+d.cupos||1,live:0,host:'me',r:0,rc:0,inst:d.inst?1:0,f:[d.tipo||'Garaje',...d.feats],veh:d.veh,desc:d.desc||'Espacio publicado por un anfitrión de ParqueApp.',fotos:d.fotos}}
+function keepW(){if(!W)return;const d=W.d,v=id=>{const e=$('#'+id);return e?e.value:null};
+ if(v('wBarrio')!==null){d.barrio=v('wBarrio').trim();d.dir=v('wDir').trim()}
+ if(v('wNombre')!==null){d.nombre=v('wNombre').trim();d.veh=v('wVeh');d.cupos=Math.max(1,+v('wCupos')||1);d.desc=v('wDesc');d.feats=FEATS.filter((_,i)=>$('#wf'+i).checked)}
+ if(v('wH')!==null){d.h=+v('wH')||0;d.d=+v('wD')||0;d.n=+v('wN')||0;d.days=[0,1,2,3,4,5,6].filter(i=>$('#wd'+i).checked);d.desde=v('wDesde');d.hasta=v('wHasta');d.inst=$('#wInst').checked}}
+$('#v-anfitrion').addEventListener('click',e=>{
+ const t=e.target.closest('[data-ht]');if(t){keepW();S.htab=t.dataset.ht;drawHost();return}
+ const cmb=e.target.closest('[data-cm]');if(cmb){cm.setMonth(cm.getMonth()+ +cmb.dataset.cm);hCal(S.mine);return}
+ const dy=e.target.closest('[data-day]');if(dy){const b=S.blocked[S.calId]||(S.blocked[S.calId]=[]),k=dy.dataset.day;S.blocked[S.calId]=b.includes(k)?b.filter(x=>x!==k):[...b,k];save();hCal(S.mine);return}
+ const del=e.target.closest('[data-del]');if(del){S.mine=S.mine.filter(s=>s.id!==del.dataset.del);save();hAn(S.mine);toast('Anuncio quitado');return}
+ const tp=e.target.closest('[data-tipo]');if(tp){W.d.tipo=tp.dataset.tipo;hNew();return}
+ const wz=e.target.closest('[data-wz]');if(wz){keepW();const dir=+wz.dataset.wz,d=W.d;
+  if(dir>0){if(W.st===0&&!d.tipo)return toast('Elige el tipo de espacio');if(W.st===1&&!d.barrio)return toast('Escribe el barrio');if(W.st===4&&!d.h&&!d.d&&!d.n)return toast('Pon al menos un precio')}
+  if(dir>0&&W.st===5){const s={...pv(),id:'m'+Date.now()};S.mine.push(s);save();W=null;S.htab='anuncios';drawHost();toast('¡Tu espacio ya está publicado!');return}
+  W.st=Math.max(0,W.st+dir);hNew();scrollTo(0,0)}
+});
+$('#v-anfitrion').addEventListener('change',e=>{
+ if(e.target.id==='calSel'){S.calId=e.target.value;hCal(S.mine)}
+ if(e.target.id==='wFotos'){W.d.fotos=[...e.target.files].slice(0,6).map(f=>URL.createObjectURL(f));hNew()}
+});
+$('#v-anfitrion').addEventListener('input',e=>{if(W&&W.st===4&&/^w[HDNd]|wDesde|wHasta|wInst/.test(e.target.id)){keepW();const b=$('#host .bx div');if(b)b.textContent=cop(earn(W.d))}});
+
+// ---------- ALIADOS ----------
+const AL=base.filter(s=>s.live);
+$('#alSel').innerHTML=AL.map(s=>`<option value="${s.id}">${esc(host(s).n)}</option>`).join('');
+let occ={},feed=[];
+AL.forEach(s=>occ[s.id]=Math.round(s.total*(.55+Math.random()*.3)));
+const placa=()=>'ABCDEFGHJKLMNPRSTUVWXYZ'.split('').sort(()=>Math.random()-.5).slice(0,3).join('')+String(Math.floor(Math.random()*900+100));
+function drawAl(){
+ const s=AL.find(a=>a.id===$('#alSel').value)||AL[0],cuota=S.cuotas[s.id]??Math.min(100,Math.round(s.cupos/s.total*300)),tar=S.tarifas[s.id]??(s.h||s.ev);
+ const pq=used(s.id)+Math.round(s.total*cuota/100*.4),cl=Math.min(s.total-pq,occ[s.id]),lib=Math.max(0,s.total-pq-cl);
+ $('#alTitle').textContent=host(s).n;
+ $('#occLbl').textContent=`${pq+cl} de ${s.total} ocupados · ${lib} libres`;
+ $('#occBox').innerHTML=`<i style="width:${pq/s.total*100}%;background:var(--p)"></i><i style="width:${cl/s.total*100}%;background:#8a93a8"></i>`;
+ $('#kpis').innerHTML=[['Reservas ParqueApp hoy',pq],['Ingreso ParqueApp hoy',cop(pq*tar*3.2)],['Cupos liberados',Math.round(s.total*cuota/100)],['Calificación',`★ ${s.r.toFixed(2)}`]].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+ $('#integ').innerHTML=[['API del parqueadero','Conectada'],['Cámaras lector de placas','2 entradas · 2 salidas'],['Barrera automática','Abre con reserva'],['Facturación electrónica','Activa']].map(([a,b])=>`<div><span><span class="dot"></span>${a}</span><b>${b}</b></div>`).join('');
+ $('#cuota').value=cuota;$('#cuotaTxt').textContent=cuota+'% ('+Math.round(s.total*cuota/100)+' cupos)';$('#tarifa').value=tar;
+ $('#feed').innerHTML=feed.filter(f=>f.sid===s.id).slice(0,25).map(f=>`<div><span>${f.t}</span><span class="${f.in?'in':'out'}">${f.in?'Entrada':'Salida'}</span><span>${f.p}${f.pq?' · ParqueApp':''}</span></div>`).join('')||'<div><span></span><span></span><span>Esperando movimiento…</span></div>';
+}
+$('#alSel').addEventListener('change',drawAl);
+$('#cuota').addEventListener('input',e=>{S.cuotas[$('#alSel').value]=+e.target.value;save();drawAl()});
+$('#tarifa').addEventListener('change',e=>{S.tarifas[$('#alSel').value]=+e.target.value;save();drawAl()});
+const tick=()=>{AL.forEach(s=>{if(Math.random()<.5){const i=Math.random()<.55;occ[s.id]=Math.max(0,Math.min(s.total,occ[s.id]+(i?1:-1)));feed.unshift({sid:s.id,in:i,p:placa(),pq:Math.random()<.35,t:new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})})}});feed=feed.slice(0,300);if(cur==='aliados')drawAl()};
+for(let i=0;i<12;i++)tick();
+const tk=setInterval(tick,2500);
+
+// ---------- RUTAS ----------
+const VIEWS={explorar:drawEx,espacio:drawDet,pago:drawCo,favoritos:drawFav,reservas:drawRes,mensajes:drawMsg,anfitrion:drawHost,aliados:drawAl};
+function redraw(){VIEWS[cur]()}
+function route(){
+ let v=location.hash.slice(1);if(!VIEWS[v])v='explorar';
+ if(v==='espacio'&&!S.det)v='explorar';
+ if(v==='anfitrion'||v==='aliados')S.host=1;
+ if(/explorar|espacio|pago|favoritos|reservas/.test(v))S.host=0;
+ cur=v;
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+cur));
+ $('#mapT').style.display=cur==='explorar'?'':'none';
+ drawNav();redraw();scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+window.claude?.hot?.snapshot?.(()=>({det:S.det,bk:S.bk,host:S.host,htab:S.htab,cat:S.cat,map:S.map}));
+route();
+try{window.claude?.hot?.ready?.(d=>{if(d&&'det'in d){Object.assign(S,d);route()}})}catch(e){}
+}
+</script>
+</body>
+</html>
